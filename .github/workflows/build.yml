@@ -18,11 +18,24 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - run: cd HucreSavunucusu && chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - name: Imza anahtari
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+      - name: Derle (imzali APK + AAB)
+        env:
+          KS_FILE: ${{ runner.temp }}/upload.jks
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+          KS_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: cd HucreSavunucusu && chmod +x gradlew && ./gradlew assembleRelease bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
           name: HucreSavunucusu-apk
-          path: HucreSavunucusu/app/build/outputs/apk/debug/app-debug.apk
+          path: HucreSavunucusu/app/build/outputs/apk/release/app-release.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HucreSavunucusu-aab
+          path: HucreSavunucusu/app/build/outputs/bundle/release/app-release.aab
       - run: mkdir site && cp HucreSavunucusu/gizlilik-politikasi.html site/index.html
       - uses: actions/upload-pages-artifact@v3
         with:
